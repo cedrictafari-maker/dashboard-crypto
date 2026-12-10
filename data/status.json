@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-10T02:10:10+00:00",
+ "updated": "2026-12-10T02:14:24+00:00",
  "errors": {
-  "coinalyze": "HTTPError: HTTP Error 429: Too Many Requests"
+  "coinalyze": "ValueError: invalid literal for int() with base 10: '13.205'"
  },
  "cz_sample": {
   "symbol": "MNTUSDT.6",
@@ -16,5 +16,10 @@
   "oi_lq_vol_denominated_in": "BASE_ASSET",
   "has_long_short_ratio_data": true,
   "has_ohlcv_data": true
+ },
+ "cz_liq_sample": {
+  "t": 1796785200,
+  "l": 1139888.1246,
+  "s": 34838.051400000004
  }
 }
