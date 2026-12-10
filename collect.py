@@ -52,6 +52,7 @@ def stablecoins():
     return {"total_usd": total}
 
 _last_cz_call = [0.0]
+cz_calls = {}  # appels réussis par endpoint, comptés en symboles (1 symbole = 1 appel)
 
 def cz(path, params):
     # Coinalyze compte un appel par symbole et limite à 40 appels/min :
@@ -68,7 +69,9 @@ def cz(path, params):
         _last_cz_call[0] = time.time()
         try:
             with urllib.request.urlopen(req, timeout=30) as r:
-                return json.loads(r.read().decode())
+                data = json.loads(r.read().decode())
+            cz_calls[path] = cz_calls.get(path, 0) + n
+            return data
         except urllib.error.HTTPError as e:
             if e.code != 429 or tentative == 2:
                 raise
@@ -119,6 +122,7 @@ def coinalyze():
         out[a] = {"markets": len(syms), "oi_usd": oi,
                   "funding": (sum(funds) / len(funds) * 100) if funds else None,
                   "liq_24h_long_usd": liq_long, "liq_24h_short_usd": liq_short}
+    status["cz_calls"] = {**cz_calls, "total": sum(cz_calls.values())}
     return out
 
 def load(name, default):
