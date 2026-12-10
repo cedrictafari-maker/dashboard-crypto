@@ -77,7 +77,21 @@ def cz(path, params):
                 raise
             time.sleep(float(e.headers.get("Retry-After") or 60))
 
-def cz_perps(asset):
+TOP_EXCHANGES = ["binance", "bybit", "okx", "bitget", "gate", "hyperliquid", "kucoin", "mexc"]
+
+def cz_exchange_codes():
+    # Associe le code numérique de chaque plateforme à son nom, et ne garde que les principales
+    codes = {}
+    for e in cz("/exchanges", {}):
+        name = (e.get("name") or "").lower()
+        if any(k in name for k in TOP_EXCHANGES):
+            codes[str(e.get("code"))] = e.get("name")
+    if not codes:
+        raise ValueError("aucune plateforme principale trouvée dans /exchanges")
+    status["cz_exchanges_kept"] = sorted(codes.values())
+    return codes
+
+def cz_perps(asset, codes):
     markets = cz("/future-markets", {})
     if markets and "cz_sample" not in status:
         status["cz_sample"] = markets[0]  # garde un exemple de champs pour vérification
@@ -86,6 +100,8 @@ def cz_perps(asset):
         if (m.get("base_asset") or "").upper() != asset:
             continue
         if m.get("is_perpetual") is False:
+            continue
+        if str(m.get("exchange")) not in codes:
             continue
         if m.get("symbol") and m["symbol"] not in syms:
             syms.append(m["symbol"])
@@ -97,8 +113,9 @@ def coinalyze():
     # Chaque symbole coûte un appel API : prudence sur le quota du plan gratuit.
     out = {}
     now = int(time.time())
+    codes = cz_exchange_codes()
     for a in ASSETS:
-        syms = cz_perps(a)
+        syms = cz_perps(a, codes)
         oi = liq_long = liq_short = 0.0
         funds = []
         for i in range(0, len(syms), 20):
