@@ -72,7 +72,7 @@ def cz(path, params):
         except urllib.error.HTTPError as e:
             if e.code != 429 or tentative == 2:
                 raise
-            time.sleep(int(e.headers.get("Retry-After") or 60))
+            time.sleep(float(e.headers.get("Retry-After") or 60))
 
 def cz_perps(asset):
     markets = cz("/future-markets", {})
