@@ -1,6 +1,6 @@
 """Collecteur : interroge les API publiques, ajoute un point à l'historique, écrit data/*.json.
 Chaque source est isolée : une panne n'arrête pas les autres. Erreurs listées dans data/status.json."""
-import json, os, time, datetime as dt, urllib.parse, urllib.request, urllib.error
+import json, os, time, statistics, datetime as dt, urllib.parse, urllib.request, urllib.error
 
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 UA = {"User-Agent": "dashboard-crypto/1.0"}
@@ -139,7 +139,9 @@ def coinalyze():
                     liq_short += h.get("s") or 0
             time.sleep(2)
         out[a] = {"markets": len(syms), "oi_usd": oi,
-                  "funding": (sum(funds) / len(funds) * 100) if funds else None,
+                  # Coinalyze renvoie déjà le funding en % (ex. -0.00362 = -0,00362 %) : pas de ×100.
+                  # Médiane plutôt que moyenne, pour ne pas être déformée par les valeurs extrêmes.
+                  "funding": statistics.median(funds) if funds else None,
                   "liq_24h_long_usd": liq_long, "liq_24h_short_usd": liq_short}
     status["cz_calls"] = {**cz_calls, "total": sum(cz_calls.values())}
     return out
