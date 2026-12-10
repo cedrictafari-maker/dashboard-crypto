@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-10T03:18:37+00:00",
+ "updated": "2026-12-10T03:30:38+00:00",
  "errors": {},
  "cz_exchanges_kept": [
   "Binance",
@@ -21,6 +21,21 @@
   "oi_lq_vol_denominated_in": "BASE_ASSET",
   "has_long_short_ratio_data": true,
   "has_ohlcv_data": true
+ },
+ "cz_funding_raw_BTC": {
+  "BTC.H": 0.00034835,
+  "BTCPERP.6": -0.004355,
+  "BTCU_PERP.A": 0.01,
+  "BTCUSD1_PERP.A": 0.01,
+  "BTCUSDC_PERP.A": -0.002629,
+  "BTCUSD.6": -0.003435,
+  "BTC_USD.Y": -0.00255,
+  "BTCUSD_PERP.3": -0.00554166135513,
+  "BTCUSD_PERP.A": -0.00544,
+  "BTCUSDT.6": -0.000676,
+  "BTC_USDT.Y": 0.00096,
+  "BTCUSDT_PERP.3": -0.00362014444944,
+  "BTCUSDT_PERP.A": -0.00039
  },
  "cz_liq_sample": {
   "t": 1796788800,
