@@ -1,7 +1,4 @@
 {
- "updated": "2026-12-10T01:23:23+00:00",
- "errors": {
-  "binance": "HTTPError: HTTP Error 451: ",
-  "bybit": "HTTPError: HTTP Error 403: Forbidden"
- }
+ "updated": "2026-12-10T01:45:41+00:00",
+ "errors": {}
 }
