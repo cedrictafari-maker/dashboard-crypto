@@ -124,6 +124,8 @@ def coinalyze():
                 oi += row.get("value") or 0
             time.sleep(2)
             for row in cz("/funding-rate", {"symbols": s}):
+                if a == "BTC":  # valeurs brutes par contrat, pour vérifier l'unité
+                    status.setdefault("cz_funding_raw_BTC", {})[row.get("symbol")] = row.get("value")
                 if row.get("value") is not None:
                     funds.append(row["value"])
             time.sleep(2)
