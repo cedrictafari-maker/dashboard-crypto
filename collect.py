@@ -21,26 +21,6 @@ def safe(name, fn, default=None):
         status["errors"][name] = f"{type(e).__name__}: {str(e)[:160]}"
         return default
 
-def binance():
-    out = {}
-    for a in ASSETS:
-        s = a + "USDT"
-        p = get(f"https://fapi.binance.com/fapi/v1/premiumIndex?symbol={s}")
-        oi = get(f"https://fapi.binance.com/fapi/v1/openInterest?symbol={s}")
-        t = get(f"https://fapi.binance.com/fapi/v1/ticker/24hr?symbol={s}")
-        px = float(p["markPrice"])
-        out[a] = {"price": px, "change24h": float(t["priceChangePercent"]),
-                  "funding": float(p["lastFundingRate"]) * 100,  # en % par 8 h
-                  "oi_usd": float(oi["openInterest"]) * px}
-    return out
-
-def bybit():
-    out = {}
-    for a in ASSETS:
-        d = get(f"https://api.bybit.com/v5/market/tickers?category=linear&symbol={a}USDT")["result"]["list"][0]
-        out[a] = {"funding": float(d["fundingRate"]) * 100, "oi_usd": float(d["openInterestValue"])}
-    return out
-
 def okx():
     out = {}
     for a in ASSETS:
@@ -87,8 +67,6 @@ def main():
     now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat()
     status["updated"] = now
     snap = {"time": now, "sources": {}}
-    snap["sources"]["binance"] = safe("binance", binance, {})
-    snap["sources"]["bybit"] = safe("bybit", bybit, {})
     snap["sources"]["okx"] = safe("okx", okx, {})
     snap["sources"]["hyperliquid"] = safe("hyperliquid", hyperliquid, {})
     snap["fear_greed"] = safe("fear_greed", fear_greed)
