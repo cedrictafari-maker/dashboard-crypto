@@ -51,12 +51,28 @@ def stablecoins():
     total = sum((x.get("circulating") or {}).get("peggedUSD", 0) or 0 for x in d)
     return {"total_usd": total}
 
+_last_cz_call = [0.0]
+
 def cz(path, params):
+    # Coinalyze compte un appel par symbole et limite à 40 appels/min :
+    # on espace les requêtes proportionnellement au nombre de symboles demandés.
+    n = len(params["symbols"].split(",")) if "symbols" in params else 1
+    gap = 1.8 * n
+    elapsed = time.time() - _last_cz_call[0]
+    if elapsed < gap:
+        time.sleep(gap - elapsed)
     # La clé part dans un en-tête (jamais dans l'URL, donc jamais dans les journaux)
     url = f"https://api.coinalyze.net/v1{path}?{urllib.parse.urlencode(params)}"
     req = urllib.request.Request(url, headers={**UA, "api_key": COINALYZE_KEY})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return json.loads(r.read().decode())
+    for tentative in range(3):
+        _last_cz_call[0] = time.time()
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return json.loads(r.read().decode())
+        except urllib.error.HTTPError as e:
+            if e.code != 429 or tentative == 2:
+                raise
+            time.sleep(int(e.headers.get("Retry-After") or 60))
 
 def cz_perps(asset):
     markets = cz("/future-markets", {})
