@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tableau de bord crypto</title>
+<style>
+:root{--bg:#0b0f14;--card:#121821;--line:#1f2a37;--txt:#e6edf3;--mut:#8b98a8;--b:#58a6ff;--a:#d29922}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+h1{font-size:18px;margin:0}
+nav{display:flex;gap:4px;padding:0 20px;border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{background:none;border:0;color:var(--mut);padding:12px 14px;cursor:pointer;border-bottom:2px solid transparent;font:inherit;white-space:nowrap}
+nav button.on{color:var(--txt);border-color:var(--b)}
+main{padding:20px;max-width:1200px;margin:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.card h3{margin:0 0 6px;font-size:12px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.big{font-size:24px;font-weight:700}
+.sub{color:var(--mut);font-size:12px;margin-top:4px}
+.ph{color:var(--mut);font-style:italic}
+table{width:100%;border-collapse:collapse;font-size:13px;overflow-x:auto;display:block}
+th,td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;font-weight:600}
+th{color:var(--mut);font-weight:600}
+.note{background:#1b2430;border-left:3px solid var(--a);padding:10px 12px;border-radius:6px;color:var(--mut);margin:0 0 14px;font-size:13px}
+.note b{color:var(--txt)}
+.hide{display:none}
+svg{width:100%;height:64px;display:block;margin-top:10px}
+.gauge{height:8px;background:linear-gradient(90deg,#f85149,#d29922,#2ea043);border-radius:4px;position:relative;margin-top:10px}
+.gauge span{position:absolute;top:-4px;width:4px;height:16px;background:#e6edf3;border-radius:2px;transform:translateX(-2px)}
+footer{color:var(--mut);font-size:12px;padding:20px;border-top:1px solid var(--line);max-width:1200px;margin:auto}
+footer p{margin:4px 0}
+a{color:var(--b)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Tableau de bord crypto</h1>
+  <span class="sub" id="upd">Chargement…</span>
+</header>
+<nav id="tabs"></nav>
+<main>
+  <section id="t-meteo"></section>
+  <section id="t-derives" class="hide"></section>
+  <section id="t-inst" class="hide"></section>
+</main>
+<footer>
+  <p>Données : Coinalyze (open interest, funding et liquidations agrégés sur les principales plateformes), OKX, Hyperliquid, Alternative.me (indice Peur &amp; Avidité), DefiLlama (stablecoins).</p>
+  <p>Coinalyze : <a href="https://coinalyze.net" target="_blank" rel="noopener">coinalyze.net</a>.</p>
+  <p>Mise à jour automatique deux fois par jour. Informations à but éducatif, ce ne sont pas des conseils financiers.</p>
+</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const ASSETS = ['BTC','ETH','SOL'];
+
+// Lecture sécurisée d'un chemin du type "sources.okx.BTC.funding"
+const g = (o, path) => path.split('.').reduce((a, k) => (a == null ? null : a[k]), o);
+
+const fmt = {
+  usd(v){
+    if (v == null) return '—';
+    const a = Math.abs(v);
+    if (a >= 1e9) return (v / 1e9).toFixed(2) + ' Md $';
+    if (a >= 1e6) return (v / 1e6).toFixed(1) + ' M $';
+    return Math.round(v).toLocaleString('fr-FR') + ' $';
+  },
+  pct(v){ return v == null ? '—' : (v > 0 ? '+' : '') + v.toFixed(4) + ' %'; },
+  num(v, d = 0){ return v == null ? '—' : v.toLocaleString('fr-FR', { maximumFractionDigits: d }); }
+};
+
+// Mini-graphique en courbe. Les valeurs absentes (null) coupent la courbe.
+function spark(points, color){
+  const v = points.filter(x => x != null);
+  if (v.length < 2) return '<div class="sub ph">Historique en cours de constitution</div>';
+  const w = 300, h = 64;
+  const min = Math.min(...v), max = Math.max(...v), rng = (max - min) || 1;
+  const step = w / (points.length - 1);
+  let d = '', started = false;
+  points.forEach((p, i) => {
+    if (p == null) { started = false; return; }
+    const x = i * step, y = h - 4 - ((p - min) / rng) * (h - 8);
+    d += (started ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+    started = true;
+  });
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+
+// Somme d'un champ Coinalyze sur les 3 actifs, ou null si la mise à jour n'a pas Coinalyze
+function sumCz(snap, field){
+  if (!g(snap, 'sources.coinalyze')) return null;
+  return ASSETS.reduce((t, a) => t + (g(snap, `sources.coinalyze.${a}.${field}`) || 0), 0);
+}
+
+function render(latest, hist, status){
+  const S = latest.sources || {};
+  const cz = S.coinalyze || {}, ok = S.okx || {}, hl = S.hyperliquid || {};
+  const fg = latest.fear_greed || {}, sc = latest.stablecoins || {};
+
+  $('upd').textContent = 'Mis à jour le ' + new Date(latest.time).toLocaleString('fr-FR', { timeZone: 'America/Lima', dateStyle: 'short', timeStyle: 'short' }) + ' (heure de Lima)';
+
+  const errs = status && status.errors ? Object.entries(status.errors) : [];
+  const banner = errs.length
+    ? `<p class="note"><b>Sources en erreur :</b> ${errs.map(([k, v]) => k + ' (' + v + ')').join(', ')}</p>`
+    : '';
+
+  const fgv = fg.value ?? null;
+
+  // ---- Météo ----
+  $('t-meteo').innerHTML = banner + `
+    <p class="note"><b>Lecture :</b> vue d'ensemble du marché. Chaque carte donne la valeur actuelle et la tendance sur l'historique collecté.</p>
+    <div class="grid">
+      <div class="card">
+        <h3>Indice Peur &amp; Avidité</h3>
+        <div class="big">${fgv ?? '—'} <span class="sub">${fg.label ?? ''}</span></div>
+        <div class="gauge"><span style="left:${fgv ?? 0}%"></span></div>
+        ${spark(hist.map(s => g(s, 'fear_greed.value')), '#d29922')}
+        <div class="sub">Source : Alternative.me</div>
+      </div>
+      <div class="card">
+        <h3>Prix BTC (Hyperliquid)</h3>
+        <div class="big">${fmt.num(g(hl, 'BTC.price'), 0)} $</div>
+        ${spark(hist.map(s => g(s, 'sources.hyperliquid.BTC.price')), '#58a6ff')}
+        <div class="sub">Prix de marque</div>
+      </div>
+      <div class="card">
+        <h3>Stablecoins en circulation</h3>
+        <div class="big">${fmt.usd(sc.total_usd)}</div>
+        ${spark(hist.map(s => g(s, 'stablecoins.total_usd')), '#2ea043')}
+        <div class="sub">Source : DefiLlama</div>
+      </div>
+      <div class="card">
+        <h3>Funding BTC (médiane Coinalyze)</h3>
+        <div class="big">${fmt.pct(g(cz, 'BTC.funding'))}</div>
+        ${spark(hist.map(s => g(s, 'sources.coinalyze.BTC.funding')), '#d29922')}
+        <div class="sub">Par période de 8 h. Positif : les longs paient les shorts.</div>
+      </div>
+    </div>`;
+
+  // ---- Dérivés ----
+  const rows = ASSETS.map(a => `
+    <tr>
+      <td>${a}</td>
+      <td>${fmt.usd(g(cz, a + '.oi_usd'))}</td>
+      <td>${fmt.usd(g(ok, a + '.oi_usd'))}</td>
+      <td>${fmt.usd(g(hl, a + '.oi_usd'))}</td>
+      <td>${fmt.pct(g(cz, a + '.funding'))}</td>
+      <td>${fmt.pct(g(ok, a + '.funding'))}</td>
+      <td>${fmt.pct(g(hl, a + '.funding'))} /h</td>
+      <td>${fmt.usd(g(cz, a + '.liq_24h_long_usd'))}</td>
+      <td>${fmt.usd(g(cz, a + '.liq_24h_short_usd'))}</td>
+    </tr>`).join('');
+
+  $('t-derives').innerHTML = banner + `
+    <p class="note"><b>Lecture :</b> l'open interest (OI) est la valeur totale des positions ouvertes. Le funding positif indique que les acheteurs à levier paient les vendeurs. Les liquidations longues sont des positions longues forcées à vendre ; les liquidations courtes, des positions shorts forcées à acheter.</p>
+    <div class="card" style="overflow-x:auto">
+      <table>
+        <tr>
+          <th>Actif</th><th>OI Coinalyze</th><th>OI OKX</th><th>OI Hyperliquid</th>
+          <th>Funding Coinalyze</th><th>Funding OKX</th><th>Funding Hyperliquid</th>
+          <th>Liq. longues 24 h</th><th>Liq. shorts 24 h</th>
+        </tr>
+        ${rows}
+      </table>
+      <div class="sub">OI Coinalyze : principales plateformes retenues (Binance, Bybit, OKX, Gate.io, Hyperliquid). Funding Coinalyze : médiane des contrats. Funding OKX : 8 h. Funding Hyperliquid : horaire.</div>
+    </div>
+    <div class="grid" style="margin-top:14px">
+      <div class="card"><h3>OI agrégé BTC</h3><div class="big">${fmt.usd(g(cz, 'BTC.oi_usd'))}</div>${spark(hist.map(s => g(s, 'sources.coinalyze.BTC.oi_usd')), '#58a6ff')}</div>
+      <div class="card"><h3>OI agrégé ETH</h3><div class="big">${fmt.usd(g(cz, 'ETH.oi_usd'))}</div>${spark(hist.map(s => g(s, 'sources.coinalyze.ETH.oi_usd')), '#58a6ff')}</div>
+      <div class="card"><h3>Liquidations 24 h (3 actifs)</h3>
+        <div class="big">${fmt.usd(sumCz(latest, 'liq_24h_long_usd') + sumCz(latest, 'liq_24h_short_usd'))}</div>
+        ${spark(hist.map(s => { const l = sumCz(s, 'liq_24h_long_usd'), sh = sumCz(s, 'liq_24h_short_usd'); return l == null ? null : l + sh; }), '#f85149')}
+      </div>
+    </div>`;
+
+  // ---- Institutionnels ----
+  $('t-inst').innerHTML = banner + `
+    <p class="note"><b>En cours :</b> les flux des ETF spot (SoSoValue) et le positionnement CME (CFTC) ne sont pas encore branchés. Les cartes ci-dessous les remplaceront.</p>
+    <div class="grid">
+      <div class="card"><h3>OI total (BTC, ETH, SOL)</h3><div class="big">${fmt.usd(sumCz(latest, 'oi_usd'))}</div>${spark(hist.map(s => sumCz(s, 'oi_usd')), '#58a6ff')}<div class="sub">Coinalyze, principales plateformes</div></div>
+      <div class="card"><h3>Stablecoins en circulation</h3><div class="big">${fmt.usd(sc.total_usd)}</div>${spark(hist.map(s => g(s, 'stablecoins.total_usd')), '#2ea043')}<div class="sub">Source : DefiLlama</div></div>
+      <div class="card"><h3>Flux ETF spot BTC</h3><div class="ph">À brancher (clé SoSoValue)</div></div>
+      <div class="card"><h3>Positionnement CME (CFTC)</h3><div class="ph">À brancher</div></div>
+      <div class="card"><h3>Options (Deribit)</h3><div class="ph">Prévu</div></div>
+    </div>`;
+}
+
+// ---- Onglets ----
+const TABS = [['meteo','Météo'],['derives','Dérivés'],['inst','Institutionnels']];
+$('tabs').innerHTML = TABS.map(([k, l], i) => `<button data-t="${k}" class="${i ? '' : 'on'}">${l}</button>`).join('');
+$('tabs').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
+  TABS.forEach(([k]) => $('t-' + k).classList.toggle('hide', k !== b.dataset.t));
+});
+
+// ---- Chargement ----
+const j = (url, def) => fetch(url, { cache: 'no-store' })
+  .then(r => { if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); })
+  .catch(err => { if (def !== undefined) return def; throw err; });
+
+(async () => {
+  try {
+    const [latest, hist, status] = await Promise.all([
+      j('data/latest.json'),
+      j('data/history.json', []),
+      j('data/status.json', {})
+    ]);
+    render(latest, hist || [], status || {});
+  } catch (e) {
+    $('upd').textContent = 'Impossible de charger les données : ' + e.message;
+  }
+})();
+</script>
+</body>
+</html>
