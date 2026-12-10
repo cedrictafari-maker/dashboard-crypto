@@ -1,10 +1,11 @@
 """Collecteur : interroge les API publiques, ajoute un point à l'historique, écrit data/*.json.
 Chaque source est isolée : une panne n'arrête pas les autres. Erreurs listées dans data/status.json."""
-import json, os, time, datetime as dt, urllib.request, urllib.error
+import json, os, time, datetime as dt, urllib.parse, urllib.request, urllib.error
 
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 UA = {"User-Agent": "dashboard-crypto/1.0"}
 ASSETS = ["BTC", "ETH", "SOL"]
+COINALYZE_KEY = os.environ.get("COINALYZE_API_KEY", "").strip()
 status = {"updated": None, "errors": {}}
 
 def get(url, body=None, timeout=20):
@@ -50,6 +51,60 @@ def stablecoins():
     total = sum((x.get("circulating") or {}).get("peggedUSD", 0) or 0 for x in d)
     return {"total_usd": total}
 
+def cz(path, params):
+    # La clé part dans un en-tête (jamais dans l'URL, donc jamais dans les journaux)
+    url = f"https://api.coinalyze.net/v1{path}?{urllib.parse.urlencode(params)}"
+    req = urllib.request.Request(url, headers={**UA, "api_key": COINALYZE_KEY})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.loads(r.read().decode())
+
+def cz_perps(asset):
+    markets = cz("/future-markets", {})
+    if markets and "cz_sample" not in status:
+        status["cz_sample"] = markets[0]  # garde un exemple de champs pour vérification
+    syms = []
+    for m in markets:
+        if (m.get("base_asset") or "").upper() != asset:
+            continue
+        if m.get("is_perpetual") is False:
+            continue
+        if m.get("symbol") and m["symbol"] not in syms:
+            syms.append(m["symbol"])
+    if not syms:
+        raise ValueError(f"aucun perpétuel trouvé pour {asset} (voir cz_sample)")
+    return syms
+
+def coinalyze():
+    # Chaque symbole coûte un appel API : prudence sur le quota du plan gratuit.
+    out = {}
+    now = int(time.time())
+    for a in ASSETS:
+        syms = cz_perps(a)
+        oi = liq_long = liq_short = 0.0
+        funds = []
+        for i in range(0, len(syms), 20):
+            s = ",".join(syms[i:i + 20])
+            for row in cz("/open-interest", {"symbols": s, "convert_to_usd": "true"}):
+                oi += row.get("value") or 0
+            time.sleep(2)
+            for row in cz("/funding-rate", {"symbols": s}):
+                if row.get("value") is not None:
+                    funds.append(row["value"])
+            time.sleep(2)
+            for row in cz("/liquidation-history", {"symbols": s, "interval": "1hour",
+                          "from": now - 86400, "to": now, "convert_to_usd": "true"}):
+                hist = row.get("history") or []
+                if hist and "cz_liq_sample" not in status:
+                    status["cz_liq_sample"] = hist[0]  # exemple réel des champs l / s
+                for h in hist:
+                    liq_long += h.get("l") or 0
+                    liq_short += h.get("s") or 0
+            time.sleep(2)
+        out[a] = {"markets": len(syms), "oi_usd": oi,
+                  "funding": (sum(funds) / len(funds) * 100) if funds else None,
+                  "liq_24h_long_usd": liq_long, "liq_24h_short_usd": liq_short}
+    return out
+
 def load(name, default):
     p = os.path.join(DATA, name)
     if os.path.exists(p):
@@ -71,6 +126,10 @@ def main():
     snap["sources"]["hyperliquid"] = safe("hyperliquid", hyperliquid, {})
     snap["fear_greed"] = safe("fear_greed", fear_greed)
     snap["stablecoins"] = safe("stablecoins", stablecoins)
+    if COINALYZE_KEY:
+        snap["sources"]["coinalyze"] = safe("coinalyze", coinalyze, {})
+    else:
+        status["errors"]["coinalyze"] = "COINALYZE_API_KEY absente (secret GitHub non défini)"
     save("latest.json", snap)
     hist = load("history.json", [])
     hist.append(snap)
