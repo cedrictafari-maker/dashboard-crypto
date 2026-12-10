@@ -1,6 +1,13 @@
 {
- "updated": "2026-12-10T03:05:28+00:00",
+ "updated": "2026-12-10T03:18:37+00:00",
  "errors": {},
+ "cz_exchanges_kept": [
+  "Binance",
+  "Bybit",
+  "Gate.io",
+  "Hyperliquid",
+  "OKX"
+ ],
  "cz_sample": {
   "symbol": "MNTUSDT.6",
   "exchange": "6",
@@ -21,10 +28,11 @@
   "s": 177294.76269000003
  },
  "cz_calls": {
+  "/exchanges": 1,
   "/future-markets": 3,
-  "/open-interest": 72,
-  "/funding-rate": 72,
-  "/liquidation-history": 72,
-  "total": 219
+  "/open-interest": 35,
+  "/funding-rate": 35,
+  "/liquidation-history": 35,
+  "total": 109
  }
 }
