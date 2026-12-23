@@ -9,7 +9,7 @@ Page : https://cedrictafari-maker.github.io/dashboard-crypto/DASHBOARD/
 | `aide.js` | Textes des fiches « Comprendre » et du glossaire. Modifiable sans risque. |
 | `calendrier.js` | Dates officielles 2027 (Fed, inflation, emploi). À compléter chaque décembre. |
 | `mise-a-jour.js` | Lancé deux fois par jour par GitHub : macro FRED et carnet de prévisions. |
-| `dashboard.yml` | L'Action GitHub. Ne fonctionne que placée dans `.github/workflows/`. |
+| `../.github/workflows/dashboard.yml` | L'Action GitHub, à 7 h 40 et 19 h 40 (Lima). |
 | `data/` | Rempli automatiquement. Ne pas modifier à la main. |
 
 Facultatif : si la macro reste vide, créer une clé gratuite sur https://fred.stlouisfed.org/docs/api/api_key.html
