@@ -33,6 +33,7 @@ async function bougies(sym, debut) {
   throw err;
 }
 const DEBUT = { BTC: Date.UTC(2017, 7, 17), ETH: Date.UTC(2017, 7, 17), SOL: Date.UTC(2020, 7, 11) };
+const etfLocal = a => { const l = ((globalThis.ETF || {}).s || {})[a]; return l && l.length > 4 ? l.map(x => [x[0] * J, x[1], x[2], x[3]]) : null; };
 const SRC = {
   bougies: a => bougies(a + 'USDT', DEBUT[a]),
   or: () => bougies('PAXGUSDT', Date.UTC(2020, 7, 28)),
@@ -62,8 +63,8 @@ const SRC = {
     const d = await get(`https://publicreporting.cftc.gov/resource/gpe5-46if.json?$limit=104&$order=report_date_as_yyyy_mm_dd%20DESC&$where=cftc_contract_market_code=%27${code}%27`);
     return d.map(x => ({ t: Date.parse(x.report_date_as_yyyy_mm_dd.slice(0, 10)), oi: +x.open_interest_all, gerants: x.asset_mgr_positions_long - x.asset_mgr_positions_short, fonds: x.lev_money_positions_long - x.lev_money_positions_short })).reverse();
   },
-  /* flux des ETF bitcoin : données SoSoValue, compilées par The Commoner Bitcoin ETF Tracker (TFTC) */
-  etf: async a => a !== 'BTC' ? null : (await get('https://www.tftc.io/bitcoin-etf-flows/data.json')).days.filter(x => x.netFlowUsd != null).map(x => [Date.parse(x.date), x.netFlowUsd, x.totalNetAssetsUsd]).sort((x, y) => x[0] - y[0]),
+  /* flux des ETF. BTC : données SoSoValue compilées par The Commoner Bitcoin ETF Tracker (TFTC). ETH et SOL : data/etf.js, rempli par mise-a-jour.js avec ta clé SoSoValue */
+  etf: async a => a !== 'BTC' ? etfLocal(a) : (await get('https://www.tftc.io/bitcoin-etf-flows/data.json')).days.filter(x => x.netFlowUsd != null).map(x => [Date.parse(x.date), x.netFlowUsd, x.totalNetAssetsUsd]).sort((x, y) => x[0] - y[0]),
   financement: async a => (await get(`https://fapi.binance.com/fapi/v1/fundingRate?symbol=${a}USDT&limit=1000`)).map(x => [x.fundingTime, +x.fundingRate * 100]),
   oi: async a => (await get(`https://fapi.binance.com/futures/data/openInterestHist?symbol=${a}USDT&period=2h&limit=360`)).map(x => [x.timestamp, +x.sumOpenInterest, +x.sumOpenInterestValue]),
   k2h: async a => (await get(`https://fapi.binance.com/fapi/v1/klines?symbol=${a}USDT&interval=2h&limit=360`)).map(x => [x[0], +x[2], +x[3], +x[4]]),
@@ -184,6 +185,7 @@ function serieJ(pts, dates, retard, col = 1) { // aligne une série sur les date
   const o = Array(dates.length).fill(null); if (!pts) return o; let j = -1;
   for (let i = 0; i < dates.length; i++) { while (j + 1 < pts.length && pts[j + 1][0] <= dates[i] - retard * J) j++; if (j >= 0 && dates[i] - pts[j][0] < 45 * J) o[i] = pts[j][col]; } return o;
 }
+const SEUIL_ETF = { BTC: 3, ETH: .8, SOL: .2 }; // en milliards de dollars sur 20 séances : repères choisis selon la taille des fonds
 const FAM = { tendance: 'Tendance du prix', liquidite: 'Liquidité et flux', macro: 'Économie et Fed', valeur: 'Valorisation et sentiment', levier: 'Levier' };
 function signaux(D, M) {
   const s = D.bougies, d = s.t, c = s.c, n = c.length, V = s._v || (s._v = variance(c)), m200 = mm(c, 200), m50 = mm(c, 50), F = id => serieJ(M && M[id], d, id === 'DTWEXBGS' ? 5 : 1);
@@ -195,7 +197,7 @@ function signaux(D, M) {
     ['croix', 'tendance', 'Moyenne 50 j vs 200 j', i => m200[i] && (m50[i] / m200[i] - 1) * 100, -15, 15, '%'],
     ['mom', 'tendance', 'Élan sur 90 jours (en écarts-types)', i => i < 90 ? null : Math.log(c[i] / c[i - 90]) / Math.sqrt(90 * moy(V.slice(i - 89, i + 1))), -1, 1, 'σ'],
     ['stables', 'liquidite', 'Stablecoins, variation 30 j', i => pc(st, i, 30), -2, 2, '%'],
-    ['etf', 'liquidite', 'ETF bitcoin, flux sur 20 séances', i => et[i], -3, 3, 'Md$'],
+    ['etf', 'liquidite', 'ETF, flux sur 20 séances', i => et[i], -(SEUIL_ETF[D.actif] || 3), SEUIL_ETF[D.actif] || 3, 'Md$'],
     ['net', 'liquidite', 'Liquidité nette de la Fed, 13 semaines', i => pc(net, i, 91), -4, 4, '%'],
     ['reel', 'macro', 'Taux réel US 10 ans, variation 60 j', i => dl(re, i, 60), .4, -.4, 'pt'],
     ['dollar', 'macro', 'Dollar (indice large), variation 60 j', i => pc(dx, i, 60), 3, -3, '%'],
