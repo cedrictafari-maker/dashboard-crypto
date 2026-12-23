@@ -1,0 +1,29 @@
+name: Dashboard
+on:
+  schedule:
+    - cron: "40 12 * * *"  # 7 h 40 à Lima
+    - cron: "40 0 * * *"   # 19 h 40 à Lima, juste après la clôture journalière
+  workflow_dispatch:        # bouton « Run workflow »
+permissions:
+  contents: write
+jobs:
+  maj:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Macro et carnet de prévisions
+        run: node DASHBOARD/mise-a-jour.js
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}  # facultatif : plus fiable si FRED bloque le téléchargement libre
+      - name: Enregistrer
+        run: |
+          git config user.name "collecteur-auto"
+          git config user.email "actions@users.noreply.github.com"
+          git add DASHBOARD/data/
+          git diff --cached --quiet && exit 0
+          git commit -m "Dashboard : macro et carnet"
+          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 5; done; exit 1

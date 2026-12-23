@@ -1,3 +1,18 @@
-# DASHBOARD
+# DASHBOARD : probabilités du marché crypto
 
-Nouveau tableau de bord (en préparation).
+Page : https://cedrictafari-maker.github.io/dashboard-crypto/DASHBOARD/
+
+| Fichier | Rôle |
+|---|---|
+| `index.html` | La page. À ouvrir en ligne ou par double-clic. |
+| `moteur.js` | Récupération des données et calcul des probabilités. |
+| `aide.js` | Textes des fiches « Comprendre » et du glossaire. Modifiable sans risque. |
+| `calendrier.js` | Dates officielles 2027 (Fed, inflation, emploi). À compléter chaque décembre. |
+| `mise-a-jour.js` | Lancé deux fois par jour par GitHub : macro FRED et carnet de prévisions. |
+| `dashboard.yml` | L'Action GitHub. Ne fonctionne que placée dans `.github/workflows/`. |
+| `data/` | Rempli automatiquement. Ne pas modifier à la main. |
+
+Facultatif : si la macro reste vide, créer une clé gratuite sur https://fred.stlouisfed.org/docs/api/api_key.html
+et l'ajouter dans GitHub (Settings > Secrets and variables > Actions) sous le nom `FRED_API_KEY`.
+
+Outil pédagogique et statistique. Ce n'est pas un conseil en investissement.
