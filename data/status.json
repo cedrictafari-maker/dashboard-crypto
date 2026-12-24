@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-24T00:41:40+00:00",
+ "updated": "2026-12-24T12:31:35+00:00",
  "errors": {},
  "cz_exchanges_kept": [
   "Binance",
@@ -28,18 +28,18 @@
   "BTCU_PERP.A": 0.01,
   "BTCUSD1_PERP.A": 0.01,
   "BTCUSDC_PERP.A": 0.01,
-  "BTCUSD.6": 0.005559,
-  "BTC_USD.Y": -0.00574,
-  "BTCUSD_PERP.3": 0.00922033112387,
-  "BTCUSD_PERP.A": 0.006538,
-  "BTCUSDT.6": 0.00874,
-  "BTC_USDT.Y": -0.0007,
-  "BTCUSDT_PERP.3": 0.00670875741838,
-  "BTCUSDT_PERP.A": 0.01
+  "BTCUSD.6": 0.007097,
+  "BTC_USD.Y": 0.01,
+  "BTCUSD_PERP.3": 0.00492798564029,
+  "BTCUSD_PERP.A": 0.004602,
+  "BTCUSDT.6": 0.01,
+  "BTC_USDT.Y": 0.00725,
+  "BTCUSDT_PERP.3": 0.00514958506404,
+  "BTCUSDT_PERP.A": 0.00956
  },
  "cz_liq_sample": {
-  "t": 1797987600,
-  "l": 9760410.88152,
+  "t": 1798030800,
+  "l": 648978.49858,
   "s": 0
  },
  "cz_calls": {
