@@ -2750,5 +2750,76 @@
   "stablecoins": {
    "total_usd": 280892227394.3042
   }
+ },
+ {
+  "time": "2026-12-26T00:41:40+00:00",
+  "sources": {
+   "okx": {
+    "BTC": {
+     "funding": 0.00420497807147,
+     "oi_usd": 1724826181.3307095
+    },
+    "ETH": {
+     "funding": 0.00015260376199,
+     "oi_usd": 1047045737.809322
+    },
+    "SOL": {
+     "funding": 0.00274365483596,
+     "oi_usd": 171682648.98300016
+    }
+   },
+   "hyperliquid": {
+    "BTC": {
+     "price": 49899.0,
+     "funding": 0.00079633,
+     "oi_usd": 2468034596.16366
+    },
+    "ETH": {
+     "price": 1587.6,
+     "funding": 0.00125,
+     "oi_usd": 1037328534.4413599
+    },
+    "SOL": {
+     "price": 61.319,
+     "funding": 0.00125,
+     "oi_usd": 298844679.42626
+    },
+    "HYPE": {
+     "price": 69.84,
+     "funding": 0.00125,
+     "oi_usd": 1322830828.728
+    }
+   },
+   "coinalyze": {
+    "BTC": {
+     "markets": 13,
+     "oi_usd": 16877578471.281662,
+     "funding": 0.005064,
+     "liq_24h_long_usd": 29789924.785030004,
+     "liq_24h_short_usd": 49153299.78836
+    },
+    "ETH": {
+     "markets": 13,
+     "oi_usd": 10864179778.039942,
+     "funding": 0.0037447619167000003,
+     "liq_24h_long_usd": 12258251.701410003,
+     "liq_24h_short_usd": 23382996.294319995
+    },
+    "SOL": {
+     "markets": 9,
+     "oi_usd": 1571900581.6410003,
+     "funding": 0.005,
+     "liq_24h_long_usd": 1838946.8835,
+     "liq_24h_short_usd": 3193091.6810000003
+    }
+   }
+  },
+  "fear_greed": {
+   "value": 15,
+   "label": "Extreme Fear"
+  },
+  "stablecoins": {
+   "total_usd": 280924477988.21375
+  }
  }
 ]
