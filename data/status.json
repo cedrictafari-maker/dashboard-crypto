@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-28T12:35:32+00:00",
+ "updated": "2026-12-29T01:07:42+00:00",
  "errors": {},
  "cz_exchanges_kept": [
   "Binance",
@@ -23,24 +23,24 @@
   "has_ohlcv_data": true
  },
  "cz_funding_raw_BTC": {
-  "BTC.H": 0.00076662,
-  "BTCPERP.6": 0.004394,
+  "BTC.H": 0.00125,
+  "BTCPERP.6": 0.002106,
   "BTCU_PERP.A": 0.01,
   "BTCUSD1_PERP.A": 0.01,
-  "BTCUSDC_PERP.A": 0.001582,
-  "BTCUSD.6": 0.009989,
-  "BTC_USD.Y": -0.00774,
-  "BTCUSD_PERP.3": -0.00050850736642,
-  "BTCUSD_PERP.A": 0.005296,
-  "BTCUSDT.6": -0.001914,
-  "BTC_USDT.Y": -0.0037,
-  "BTCUSDT_PERP.3": -0.00065037638028,
-  "BTCUSDT_PERP.A": 0.002459
+  "BTCUSDC_PERP.A": 0.002625,
+  "BTCUSD.6": 0.005805,
+  "BTC_USD.Y": 0.00547,
+  "BTCUSD_PERP.3": 0.00529140963008,
+  "BTCUSD_PERP.A": 0.000349,
+  "BTCUSDT.6": 0.001421,
+  "BTC_USDT.Y": -0.00587,
+  "BTCUSDT_PERP.3": 0.00247780733985,
+  "BTCUSDT_PERP.A": 0.005821
  },
  "cz_liq_sample": {
-  "t": 1798380000,
-  "l": 0,
-  "s": 5277.8566
+  "t": 1798423200,
+  "l": 1744.3620000000003,
+  "s": 0
  },
  "cz_calls": {
   "/exchanges": 1,
